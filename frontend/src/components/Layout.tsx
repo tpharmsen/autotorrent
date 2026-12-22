@@ -14,7 +14,10 @@ export function Layout() {
       queryClient.setQueryData(["session"], session);
     },
   });
-  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  useEffect(() => {
+    // Newer browsers return a promise here, which must not become the cleanup function.
+    void window.scrollTo(0, 0);
+  }, [pathname]);
 
   return (
     <>

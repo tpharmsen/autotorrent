@@ -1,6 +1,7 @@
 """End-to-end tests of the pipeline with a real ffmpeg."""
 
 import asyncio
+import re
 import subprocess
 import time
 from collections.abc import AsyncIterator, Callable
@@ -88,13 +89,14 @@ async def test_subtitles_and_resume(settings: Settings, media: dict[str, Path]) 
         assert await manager.play(HASH, 12) is first
 
         await manager.stop(HASH)
-        resumed = await manager.play(HASH, 20)
+        # 17 s lies between keyframes, which are 10 s apart in this clip.
+        resumed = await manager.play(HASH, 17)
         await finish(resumed)
-        assert encoded_seconds(resumed.playlist) == pytest.approx(10, abs=0.5)
+        assert encoded_seconds(resumed.playlist) == pytest.approx(13, abs=0.5)
         subtitles = (resumed.directory / "sub_0.vtt").read_text()
-        assert "Line 9" not in subtitles
-        # The cue at 20 s now starts at zero, matching the resumed video.
-        assert "00:00.000 --> 00:01.000\nLine 10" in subtitles
+        assert "Line 8" not in subtitles
+        # The line at 18 s is shown one second into the resumed video.
+        assert re.search(r"00:01\.0\d\d --> 00:02\.0\d\d\nLine 9", subtitles)
         # Seeking back before the resume point needs a new session.
         assert await manager.play(HASH, 5) is not resumed
 

@@ -138,7 +138,10 @@ def hls_command(
         str(output_dir / PLAYLIST_NAME),
     ]
     for track in subtitles:
+        # "-ss 0" drops lines from before the start. Without it, ffmpeg shifts
+        # the whole file whenever playback starts between two keyframes.
         command += [
+            *("-ss", "0"),
             *("-map", f"0:s:{track.index}", "-c:s", "webvtt", "-flush_packets", "1"),
             *("-f", "webvtt", str(output_dir / f"sub_{track.index}.vtt")),
         ]

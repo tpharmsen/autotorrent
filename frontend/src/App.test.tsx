@@ -32,7 +32,7 @@ const calls: { key: string; body: unknown }[] = [];
 
 beforeEach(() => {
   calls.length = 0;
-  vi.stubGlobal("scrollTo", vi.fn());
+  vi.stubGlobal("scrollTo", vi.fn(() => Promise.resolve())); // As in current Chrome.
   routes = {
     "GET /api/auth/session": { authenticated: true },
     "GET /api/trending": { movies: [media], tv: [] },
