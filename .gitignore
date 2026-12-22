@@ -1,9 +1,20 @@
-venv
+# Secrets
 .env
-temp
-__pycache__
-node_modules
-dist
-*.crt
 *.key
-.chatbot-token
+*.crt
+*.pem
+
+# Python
+.venv/
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Frontend
+node_modules/
+dist/
+
+# Local data
+/data/
+/downloads/
