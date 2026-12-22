@@ -1,0 +1,14 @@
+# Adds the NVIDIA GPU. Needs the NVIDIA Container Toolkit on the host.
+# Enable by setting COMPOSE_FILE=compose.yaml:compose.nvidia.yaml in .env.
+
+services:
+  app:
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: compute,video,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

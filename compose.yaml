@@ -1,0 +1,54 @@
+# Start with: docker compose up -d --build
+# Settings come from .env; see .env.example.
+
+services:
+  vpn:
+    image: qmcgaw/gluetun:v3.41.3
+    cap_add: [NET_ADMIN]
+    devices: [/dev/net/tun:/dev/net/tun]
+    environment:
+      VPN_SERVICE_PROVIDER: nordvpn
+      VPN_TYPE: openvpn
+      OPENVPN_USER: ${NORDVPN_SERVICE_USERNAME:?set this in .env}
+      OPENVPN_PASSWORD: ${NORDVPN_SERVICE_PASSWORD:?set this in .env}
+      SERVER_COUNTRIES: ${VPN_COUNTRIES:-Netherlands}
+      TZ: ${TZ:-Europe/Amsterdam}
+    volumes: [./data/vpn:/gluetun]
+    restart: unless-stopped
+
+  # Shares the VPN container's network, so without the VPN it has no internet.
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:5.3.1
+    network_mode: service:vpn
+    depends_on:
+      vpn: { condition: service_healthy, restart: true }
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: ${TZ:-Europe/Amsterdam}
+      WEBUI_PORT: 8080
+      QBITTORRENT_USERNAME: admin
+      QBITTORRENT_PASSWORD: ${QBITTORRENT_PASSWORD:?set this in .env}
+    volumes:
+      - ./data/qbittorrent:/config
+      - ./downloads:/downloads
+      - ./deploy/qbittorrent-login.sh:/custom-cont-init.d/10-login.sh:ro
+    restart: unless-stopped
+
+  app:
+    build: .
+    image: autotorrent
+    depends_on: [qbittorrent]
+    env_file: .env
+    environment:
+      AUTOTORRENT_QBITTORRENT_URL: http://vpn:8080
+      AUTOTORRENT_QBITTORRENT_USERNAME: admin
+      AUTOTORRENT_QBITTORRENT_PASSWORD: ${QBITTORRENT_PASSWORD}
+      TZ: ${TZ:-Europe/Amsterdam}
+    # Only this machine can connect; "tailscale serve" publishes it with HTTPS.
+    ports: ["127.0.0.1:${PORT:-5000}:5000"]
+    volumes:
+      - ./data/app:/data
+      - ./downloads:/downloads:ro
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped

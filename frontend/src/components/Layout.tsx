@@ -1,0 +1,50 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { NavLink, Outlet, useLocation } from "react-router";
+import { api } from "../api/client";
+import { Icon } from "./Icon";
+
+export function Layout() {
+  const queryClient = useQueryClient();
+  const { pathname } = useLocation();
+  const logout = useMutation({
+    mutationFn: api.logout,
+    onSuccess: (session) => {
+      queryClient.clear();
+      queryClient.setQueryData(["session"], session);
+    },
+  });
+  useEffect(() => {
+    // Newer browsers return a promise here, which must not become the cleanup function.
+    void window.scrollTo(0, 0);
+  }, [pathname]);
+
+  return (
+    <>
+      <header className="nav">
+        <span className="brand">AutoTorrent</span>
+        <nav aria-label="Main">
+          <NavLink to="/" end>
+            <Icon name="home" />
+            Home
+          </NavLink>
+          <NavLink to="/search">
+            <Icon name="search" />
+            Search
+          </NavLink>
+          <NavLink to="/library">
+            <Icon name="library" />
+            Library
+          </NavLink>
+          <button type="button" onClick={() => logout.mutate()} disabled={logout.isPending}>
+            <Icon name="logout" />
+            Sign out
+          </button>
+        </nav>
+      </header>
+      <main>
+        <Outlet />
+      </main>
+    </>
+  );
+}
