@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 AutoTorrent is a self-hosted app to search, download and stream movies and TV, playing videos while they are still downloading. FastAPI/SQLite/ffmpeg backend, React/Vite frontend, deployed with Docker Compose next to qBittorrent.
 
-This describes version 2, a full rewrite, now on `main` (version 1 is kept on the `v1` branch). The root-level `app/`, `venv/`, `node_modules/` and `temp/`, plus `notes.txt`, `test.ipynb` and `docs/notes.txt`, are left over from version 1 or local scratch files, not part of the current app.
+This describes version 2, a full rewrite, now on `main` (version 1 is kept on the `v1` branch). The root-level `app/`, `venv/`, `node_modules/` and `temp/` are left over from version 1 or local scratch files, not part of the current app.
 
 ## Commands
 
