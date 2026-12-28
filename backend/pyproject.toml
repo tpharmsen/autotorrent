@@ -1,0 +1,51 @@
+[project]
+name = "autotorrent"
+version = "2.0.0"
+description = "Self-hosted media search, download and streaming"
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi>=0.168,<1",
+    "uvicorn>=0.58,<1",
+    "pydantic-settings>=2.16,<3",
+    "httpx>=0.29,<1",
+    "sqlalchemy[asyncio]>=2.1,<3",
+    "aiosqlite>=0.22,<1",
+    "alembic>=1.20,<2",
+    "beautifulsoup4>=4.15,<5",
+    "defusedxml>=0.7,<1",
+]
+
+[dependency-groups]
+dev = ["pytest>=9.2,<10", "pytest-asyncio>=1.5,<2", "respx>=0.23,<1", "ruff>=0.17,<1", "mypy>=2.5,<3", "types-defusedxml"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/autotorrent"]
+
+[[tool.uv.index]]
+url = "https://pypi.org/simple"
+default = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+markers = ["ffmpeg: needs a real ffmpeg binary"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC", "S", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+
+[tool.mypy]
+strict = true
+packages = ["autotorrent"]
+mypy_path = "src"

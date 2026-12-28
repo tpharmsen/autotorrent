@@ -1,0 +1,23 @@
+# Runs Prowlarr, the Torznab search API the app talks to. Enable by setting
+# COMPOSE_FILE=compose.yaml:compose.prowlarr.yaml in .env, and set
+# AUTOTORRENT_SOURCES to include torznab plus the AUTOTORRENT_TORZNAB_API_KEY
+# that Prowlarr shows on first start (see the README).
+# Prowlarr (or Jackett) can also run elsewhere; then just point
+# AUTOTORRENT_TORZNAB_URL at it and keep plain compose.yaml.
+
+services:
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:3.2.1
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: ${TZ:-Europe/Amsterdam}
+      PROWLARR_NETWORK_PORT: 9696
+    # UI on localhost only, for adding indexers; the app talks to it directly.
+    ports: ["127.0.0.1:9696:9696"]
+    volumes: [./data/prowlarr:/config]
+    restart: unless-stopped
+
+  app:
+    environment:
+      AUTOTORRENT_TORZNAB_URL: http://prowlarr:9696/1/api

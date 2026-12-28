@@ -1,0 +1,42 @@
+# Start with: docker compose up -d --build
+# Settings come from .env; see .env.example.
+# For the optional VPN, set COMPOSE_FILE=compose.yaml:compose.vpn.yaml in .env.
+
+services:
+  # With the VPN overlay (compose.vpn.yaml) qBittorrent shares the VPN's network
+  # and has no other internet; here it simply has the host's connection.
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:5.3.1
+    environment:
+      PUID: 1000
+      PGID: 1000
+      TZ: ${TZ:-Europe/Amsterdam}
+      WEBUI_PORT: 8080
+      QBITTORRENT_USERNAME: admin
+      QBITTORRENT_PASSWORD: ${QBITTORRENT_PASSWORD:?set this in .env}
+    volumes:
+      - ./data/qbittorrent:/config
+      - ./downloads:/downloads
+      - ./deploy/qbittorrent-login.sh:/custom-cont-init.d/10-login.sh:ro
+    restart: unless-stopped
+
+  app:
+    build: .
+    image: autotorrent
+    depends_on: [qbittorrent]
+    env_file: .env
+    environment:
+      AUTOTORRENT_QBITTORRENT_URL: http://qbittorrent:8080
+      AUTOTORRENT_QBITTORRENT_USERNAME: admin
+      AUTOTORRENT_QBITTORRENT_PASSWORD: ${QBITTORRENT_PASSWORD}
+      TZ: ${TZ:-Europe/Amsterdam}
+    # localhost (used by "tailscale serve"), and the home network if LAN_ADDRESS
+    # is set in .env. Unset, the second line is another loopback address.
+    ports:
+      - "127.0.0.1:${PORT:-5000}:5000"
+      - "${LAN_ADDRESS:-127.0.0.2}:${PORT:-5000}:5000"
+    volumes:
+      - ./data/app:/data
+      - ./downloads:/downloads:ro
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped

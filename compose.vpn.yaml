@@ -1,0 +1,29 @@
+# Adds the NordVPN container. Enable by setting
+# COMPOSE_FILE=compose.yaml:compose.vpn.yaml in .env, along with the
+# NORDVPN_SERVICE_USERNAME and NORDVPN_SERVICE_PASSWORD it needs.
+
+services:
+  vpn:
+    image: qmcgaw/gluetun:v3.41.3
+    cap_add: [NET_ADMIN]
+    devices: [/dev/net/tun:/dev/net/tun]
+    environment:
+      VPN_SERVICE_PROVIDER: nordvpn
+      VPN_TYPE: openvpn
+      OPENVPN_USER: ${NORDVPN_SERVICE_USERNAME:?set this in .env when the VPN is used}
+      OPENVPN_PASSWORD: ${NORDVPN_SERVICE_PASSWORD:?set this in .env when the VPN is used}
+      SERVER_COUNTRIES: ${VPN_COUNTRIES:-Netherlands}
+      TZ: ${TZ:-Europe/Amsterdam}
+    volumes: [./data/vpn:/gluetun]
+    restart: unless-stopped
+
+  # Shares the VPN container's network, so without the VPN it has no internet.
+  qbittorrent:
+    network_mode: service:vpn
+    depends_on:
+      vpn: { condition: service_healthy, restart: true }
+
+  # The VPN owns port 8080, so reach qBittorrent through it.
+  app:
+    environment:
+      AUTOTORRENT_QBITTORRENT_URL: http://vpn:8080
