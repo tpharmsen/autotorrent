@@ -73,6 +73,14 @@ test("signs in and shows the home page", async () => {
   expect(calls.find((call) => call.key.endsWith("login"))?.body).toEqual({ password: "secret" });
 });
 
+test("signing out returns to the login page", async () => {
+  routes["POST /api/auth/logout"] = { authenticated: false };
+  open("/library");
+  await userEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+  await screen.findByLabelText("Password");
+  expect(screen.queryByRole("navigation")).toBeNull();
+});
+
 test("home still works when the library is unavailable", async () => {
   delete routes["GET /api/library"];
   open("/");

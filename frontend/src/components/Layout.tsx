@@ -10,8 +10,9 @@ export function Layout() {
   const logout = useMutation({
     mutationFn: api.logout,
     onSuccess: (session) => {
-      queryClient.clear();
+      // Update the session in place: App stops noticing changes if that query is removed.
       queryClient.setQueryData(["session"], session);
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== "session" });
     },
   });
   useEffect(() => {
