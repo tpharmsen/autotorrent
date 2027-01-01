@@ -12,6 +12,7 @@ from autotorrent.config import Settings
 from autotorrent.db import Database, LibraryItem, utcnow
 from autotorrent.errors import InvalidInputError, NotFoundError
 from autotorrent.magnet import info_hash
+from autotorrent.streaming.ffmpeg import AudioChoice
 from autotorrent.streaming.manager import StreamManager, StreamSession
 
 logger = logging.getLogger(__name__)
@@ -116,12 +117,14 @@ class LibraryService:
             limit_bytes=self._settings.max_library_bytes or None,
         )
 
-    async def play(self, torrent_hash: str, position: float | None) -> StreamSession:
+    async def play(
+        self, torrent_hash: str, position: float | None, audio: AudioChoice
+    ) -> StreamSession:
         item = await self.get(torrent_hash)
         if position is None:
             position = 0 if item.watched_at else item.position_seconds
         return await self._streams.play(
-            torrent_hash, position, episode_tag(item.season, item.episode)
+            torrent_hash, position, episode_tag(item.season, item.episode), audio
         )
 
     async def save_progress(

@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import { Link } from "react-router";
-import { api, ApiError, type LibraryItem, type Stream } from "../api/client";
+import { api, ApiError, type AudioTrack, type LibraryItem, type Stream } from "../api/client";
 import { Icon } from "../components/Icon";
 import { episodeLabel, formatBytes } from "../format";
+import { preferredAudioLanguage, rememberAudioLanguage } from "./audio";
 import { VideoStage } from "./VideoStage";
 
 const PHASE_LABELS: Record<Stream["phase"], string> = {
@@ -36,11 +37,27 @@ function Waiting({ stream }: { stream: Stream | undefined }) {
 
 export function Player({ item }: { item: LibraryItem }) {
   const hash = item.torrent_hash;
-  const [request, setRequest] = useState({ position: item.watched ? 0 : item.position_seconds, attempt: 0 });
+  const [request, setRequest] = useState(() => ({
+    position: item.watched ? 0 : item.position_seconds,
+    attempt: 0,
+    audioTrack: null as number | null,
+    audioLanguage: preferredAudioLanguage(),
+  }));
+  // Kept here so that it survives restarting the stream.
+  const [subtitle, setSubtitle] = useState(-1);
   const position = useRef(request.position);
   const restartAt = useCallback((target: number) => {
     position.current = target;
-    setRequest((previous) => ({ position: target, attempt: previous.attempt + 1 }));
+    setRequest((previous) => ({ ...previous, position: target, attempt: previous.attempt + 1 }));
+  }, []);
+  const changeAudio = useCallback((track: AudioTrack) => {
+    rememberAudioLanguage(track.language);
+    setRequest((previous) => ({
+      position: position.current,
+      attempt: previous.attempt + 1,
+      audioTrack: track.index,
+      audioLanguage: preferredAudioLanguage(),
+    }));
   }, []);
   const onPosition = useCallback((value: number) => {
     position.current = value;
@@ -48,7 +65,7 @@ export function Player({ item }: { item: LibraryItem }) {
 
   const start = useQuery({
     queryKey: ["stream-start", hash, request],
-    queryFn: () => api.play(hash, request.position),
+    queryFn: () => api.play(hash, request.position, request.audioTrack, request.audioLanguage),
     staleTime: Infinity,
     gcTime: 0,
     retry: false,
@@ -77,7 +94,7 @@ export function Player({ item }: { item: LibraryItem }) {
 
   const skip = request.position - (stream?.offset_seconds ?? 0);
   const playable = stream?.phase === "ready" && (stream.finished || stream.encoded_seconds > skip);
-  const subtitle = episodeLabel(item.season, item.episode);
+  const episode = episodeLabel(item.season, item.episode);
 
   return (
     <main className="player">
@@ -88,7 +105,7 @@ export function Player({ item }: { item: LibraryItem }) {
         </Link>
         <h1>
           {item.title}
-          {subtitle && <small>{subtitle}</small>}
+          {episode && <small>{episode}</small>}
         </h1>
       </div>
       {problem ? (
@@ -111,6 +128,9 @@ export function Player({ item }: { item: LibraryItem }) {
           startPosition={request.position}
           onPosition={onPosition}
           onSeekOutside={restartAt}
+          subtitle={subtitle}
+          onSubtitleChange={setSubtitle}
+          onAudioChange={changeAudio}
         />
       ) : (
         <Waiting stream={stream} />

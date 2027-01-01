@@ -20,7 +20,7 @@ const item: LibraryItem = {
 };
 const failed: Stream = {
   session_id: "s", phase: "failed", error: "The download stalled.", buffered_bytes: 0, required_bytes: 0,
-  offset_seconds: 60, encoded_seconds: 0, finished: false, duration_seconds: null, playlist_url: "", subtitles: [],
+  offset_seconds: 60, encoded_seconds: 0, finished: false, duration_seconds: null, playlist_url: "", subtitles: [], audio_tracks: [], audio_track: null,
 };
 const release = {
   name: "Open Film 1080p", quality: "1080p", size_bytes: 1024 ** 3, seeders: 5, leechers: 1,
@@ -86,7 +86,7 @@ test("picking a release opens the player at the saved position, and failures can
   await screen.findByText("The download stalled.");
   const plays = () => calls.filter((call) => call.key === `POST /api/library/${HASH}/stream`);
   expect(plays()).toHaveLength(1);
-  expect(plays()[0]?.body).toEqual({ position_seconds: 60 });
+  expect(plays()[0]?.body).toEqual({ position_seconds: 60, audio_track: null, audio_language: null });
   await userEvent.click(screen.getByRole("button", { name: "Try again" }));
   await vi.waitFor(() => expect(plays()).toHaveLength(2));
 });

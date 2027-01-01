@@ -36,10 +36,50 @@ class SubtitleTrack:
     title: str
 
 
+# Matroska and MP4 files use different codes for some languages.
+_LANGUAGE_ALIASES = {
+    **{"alb": "sqi", "arm": "hye", "baq": "eus", "bur": "mya", "chi": "zho", "cze": "ces"},
+    **{"dut": "nld", "fre": "fra", "geo": "kat", "ger": "deu", "gre": "ell", "ice": "isl"},
+    **{"mac": "mkd", "mao": "mri", "may": "msa", "per": "fas", "rum": "ron", "slo": "slk"},
+    **{"tib": "bod", "wel": "cym"},
+}
+
+
+@dataclass(frozen=True)
+class AudioTrack:
+    index: int  # Position among the file's audio streams.
+    language: str
+    title: str  # Empty when the file does not name the track.
+
+
+@dataclass(frozen=True)
+class AudioChoice:
+    """What the viewer asked for: one track of this file, or else a language."""
+
+    track: int | None = None
+    language: str | None = None
+
+
+NO_AUDIO_CHOICE = AudioChoice()
+
+
 @dataclass(frozen=True)
 class MediaInfo:
     duration: float | None
     subtitles: tuple[SubtitleTrack, ...]
+    audio: tuple[AudioTrack, ...]
+
+
+def choose_audio(tracks: tuple[AudioTrack, ...], choice: AudioChoice) -> int | None:
+    """The chosen track, else the first in the chosen language, else the first."""
+    if any(track.index == choice.track for track in tracks):
+        return choice.track
+    if choice.language:
+        wanted = _LANGUAGE_ALIASES.get(choice.language, choice.language)
+        for track in tracks:
+            if _LANGUAGE_ALIASES.get(track.language, track.language) == wanted:
+                return track.index
+    return tracks[0].index if tracks else None
 
 
 async def terminate(process: Process) -> None:
@@ -110,8 +150,17 @@ async def probe(ffprobe: str, url: str) -> MediaInfo:
         language = tags.get("language", "und")
         title = tags.get("title") or (language if language != "und" else f"Track {index + 1}")
         subtitles.append(SubtitleTrack(index, language, title))
+    audio_streams = (s for s in streams if s.get("codec_type") == "audio")
+    audio = tuple(
+        AudioTrack(
+            index,
+            stream.get("tags", {}).get("language", "und"),
+            stream.get("tags", {}).get("title", ""),
+        )
+        for index, stream in enumerate(audio_streams)
+    )
     duration = data.get("format", {}).get("duration")
-    return MediaInfo(float(duration) if duration else None, tuple(subtitles))
+    return MediaInfo(float(duration) if duration else None, tuple(subtitles), audio)
 
 
 def hls_command(
@@ -121,13 +170,14 @@ def hls_command(
     output_dir: Path,
     start_seconds: float,
     subtitles: tuple[SubtitleTrack, ...],
+    audio_track: int | None,
 ) -> list[str]:
     """One pass that writes HLS video plus a growing WebVTT file per subtitle."""
     command = [
         *(ffmpeg, "-nostdin", "-v", "error", "-y"),
         *("-fflags", "+genpts+discardcorrupt", "-err_detect", "ignore_err"),
         *("-ss", f"{start_seconds:.3f}", "-i", url),
-        *("-map", "0:v:0", "-map", "0:a:0?"),
+        *("-map", "0:v:0", "-map", f"0:a:{audio_track or 0}?"),
         *_ENCODER_ARGS[encoder],
         *("-pix_fmt", "yuv420p"),
         *("-force_key_frames", f"expr:gte(t,n_forced*{SEGMENT_SECONDS})"),

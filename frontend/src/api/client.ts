@@ -9,6 +9,7 @@ export type Release = Schemas["Release"];
 export type LibraryItem = Schemas["LibraryItemOut"];
 export type Library = Schemas["LibraryOut"];
 export type Stream = Schemas["StreamOut"];
+export type AudioTrack = Schemas["AudioTrackOut"];
 export type MediaType = MediaSummary["media_type"];
 
 export class ApiError extends Error {
@@ -78,7 +79,11 @@ export const api = {
       { position_seconds: position, duration_seconds: duration },
       true,
     ),
-  play: (hash: string, position: number) =>
-    request<Stream>("POST", `/library/${hash}/stream`, { position_seconds: position }),
+  play: (hash: string, position: number, audioTrack: number | null, audioLanguage: string | null) =>
+    request<Stream>("POST", `/library/${hash}/stream`, {
+      position_seconds: position,
+      audio_track: audioTrack,
+      audio_language: audioLanguage,
+    }),
   stream: (hash: string) => request<Stream>("GET", `/library/${hash}/stream`),
 };

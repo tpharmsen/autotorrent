@@ -219,13 +219,12 @@ option { background: #16132f; color: var(--text); }
 .controls-row > span { white-space: nowrap; }
 .controls-row > :last-child { margin-left: auto; }
 .controls-row > select { min-width: 0; margin-left: auto; }
-.controls-row > select + button { margin-left: 0; }
+.controls-row > select ~ select, .controls-row > select + button { margin-left: 0; }
 .controls input[type="range"] { appearance: none; display: block; width: 100%; height: 6px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 9px; cursor: pointer; }
 .controls input[type="range"]::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 5px rgb(139 123 255 / 35%); }
 .controls input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 5px rgb(139 123 255 / 35%); }
-@media (hover: hover) {
-  .stage[data-paused="false"]:not(:hover, :focus-within) .controls { opacity: 0; }
-}
+.stage[data-idle="true"] { cursor: none; }
+.stage[data-idle="true"] .controls { opacity: 0; pointer-events: none; }
 
 @media (max-width: 860px) {
   .nav { gap: 12px; padding-left: 18px; }
@@ -248,7 +247,7 @@ option { background: #16132f; color: var(--text); }
   .episode-detail { padding-left: 16px; }
   .search { margin-top: 16px; }
   .controls { padding-inline: 12px; }
-  /* The time gets its own line, leaving room for the subtitle list. */
+  /* The time gets its own line, leaving room for the audio and subtitle lists. */
   .controls-row { flex-wrap: wrap; gap: 6px; }
   .controls-row > span { order: -1; flex-basis: 100%; }
   .controls-row > select { flex: 1; padding: 0 10px; }

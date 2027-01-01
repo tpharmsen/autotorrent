@@ -813,6 +813,29 @@
         ],
         "title": "AddRequest"
       },
+      "AudioTrackOut": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "language",
+          "title"
+        ],
+        "title": "AudioTrackOut"
+      },
       "CastMember": {
         "properties": {
           "name": {
@@ -1424,6 +1447,30 @@
               }
             ],
             "title": "Position Seconds"
+          },
+          "audio_track": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Track"
+          },
+          "audio_language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 35
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Language"
           }
         },
         "type": "object",
@@ -1614,6 +1661,24 @@
             },
             "type": "array",
             "title": "Subtitles"
+          },
+          "audio_tracks": {
+            "items": {
+              "$ref": "#/components/schemas/AudioTrackOut"
+            },
+            "type": "array",
+            "title": "Audio Tracks"
+          },
+          "audio_track": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio Track"
           }
         },
         "type": "object",
@@ -1628,7 +1693,9 @@
           "finished",
           "duration_seconds",
           "playlist_url",
-          "subtitles"
+          "subtitles",
+          "audio_tracks",
+          "audio_track"
         ],
         "title": "StreamOut"
       },

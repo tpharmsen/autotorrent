@@ -1,12 +1,14 @@
 import Hls from "hls.js";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, type Stream } from "../api/client";
+import { api, type AudioTrack, type Stream } from "../api/client";
 import { Icon } from "../components/Icon";
 import { formatTime } from "../format";
+import { audioLabel } from "./audio";
 import { followSubtitles } from "./subtitles";
 
 const SAVE_INTERVAL_MS = 10_000;
 const SKIP_SECONDS = 10;
+const IDLE_MS = 3000;
 
 interface Props {
   hash: string;
@@ -15,12 +17,26 @@ interface Props {
   onPosition: (position: number) => void;
   /** Called for a seek to a part this stream does not contain (yet). */
   onSeekOutside: (position: number) => void;
+  /** Index into the stream's subtitles, or -1 for none. */
+  subtitle: number;
+  onSubtitleChange: (subtitle: number) => void;
+  /** The stream has to be restarted to play another audio track. */
+  onAudioChange: (track: AudioTrack) => void;
 }
 
 /** Safari on iPhone can only make the video itself fullscreen. */
 type AppleVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void };
 
-export function VideoStage({ hash, stream, startPosition, onPosition, onSeekOutside }: Props) {
+export function VideoStage({
+  hash,
+  stream,
+  startPosition,
+  onPosition,
+  onSeekOutside,
+  subtitle,
+  onSubtitleChange,
+  onAudioChange,
+}: Props) {
   const stage = useRef<HTMLDivElement>(null);
   const video = useRef<AppleVideo>(null);
   const finished = useRef(stream.finished);
@@ -30,7 +46,8 @@ export function VideoStage({ hash, stream, startPosition, onPosition, onSeekOuts
   const [muted, setMuted] = useState(false);
   const [waiting, setWaiting] = useState(true);
   const [mediaError, setMediaError] = useState(false);
-  const [subtitle, setSubtitle] = useState(-1);
+  const [idle, setIdle] = useState(false);
+  const idleTimer = useRef<number | undefined>(undefined);
   const { playlist_url: playlist, offset_seconds: offset, duration_seconds: duration } = stream;
   const encodedUntil = offset + stream.encoded_seconds;
   const total = duration ?? encodedUntil;
@@ -38,6 +55,17 @@ export function VideoStage({ hash, stream, startPosition, onPosition, onSeekOuts
   useEffect(() => {
     finished.current = stream.finished;
   }, [stream.finished]);
+
+  // The controls and the mouse pointer are hidden after a while without input.
+  const wake = useCallback(() => {
+    setIdle(false);
+    window.clearTimeout(idleTimer.current);
+    idleTimer.current = window.setTimeout(() => setIdle(true), IDLE_MS);
+  }, []);
+  useEffect(() => {
+    idleTimer.current = window.setTimeout(() => setIdle(true), IDLE_MS);
+    return () => window.clearTimeout(idleTimer.current);
+  }, []);
 
   // Load the stream.
   useEffect(() => {
@@ -140,6 +168,7 @@ export function VideoStage({ hash, stream, startPosition, onPosition, onSeekOuts
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      wake();
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       const target = event.target;
       const onControl = target instanceof HTMLElement && target.closest("button, a, select, input") !== null;
@@ -154,7 +183,7 @@ export function VideoStage({ hash, stream, startPosition, onPosition, onSeekOuts
     // Runs before the page-wide arrow-key navigation, which skips handled keys.
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
-  }, [offset, seek, togglePlay, toggleFullscreen]);
+  }, [offset, seek, togglePlay, toggleFullscreen, wake]);
 
   const commitDrag = () => {
     if (dragging !== null) seek(dragging);
@@ -176,7 +205,17 @@ export function VideoStage({ hash, stream, startPosition, onPosition, onSeekOuts
     );
   }
   return (
-    <div className="stage" ref={stage} data-paused={paused}>
+    <div
+      className="stage"
+      ref={stage}
+      data-idle={idle && !paused && dragging === null}
+      onPointerMove={wake}
+      onPointerDown={wake}
+      onPointerLeave={(event) => {
+        // A finger "leaves" after every tap, so only the mouse counts.
+        if (event.pointerType === "mouse") setIdle(true);
+      }}
+    >
       <video
         ref={video}
         playsInline
@@ -220,8 +259,25 @@ export function VideoStage({ hash, stream, startPosition, onPosition, onSeekOuts
           <span>
             {formatTime(shown)} / {formatTime(total)}
           </span>
+          {stream.audio_tracks.length > 1 && (
+            <select
+              aria-label="Audio"
+              value={stream.audio_track ?? undefined}
+              onChange={(event) => {
+                const wanted = Number(event.target.value);
+                const chosen = stream.audio_tracks.find((entry) => entry.index === wanted);
+                if (chosen) onAudioChange(chosen);
+              }}
+            >
+              {stream.audio_tracks.map((entry) => (
+                <option key={entry.index} value={entry.index}>
+                  {audioLabel(entry)}
+                </option>
+              ))}
+            </select>
+          )}
           {stream.subtitles.length > 0 && (
-            <select aria-label="Subtitles" value={subtitle} onChange={(event) => setSubtitle(Number(event.target.value))}>
+            <select aria-label="Subtitles" value={subtitle} onChange={(event) => onSubtitleChange(Number(event.target.value))}>
               <option value={-1}>Subtitles off</option>
               {stream.subtitles.map((entry, index) => (
                 <option key={entry.url} value={index}>

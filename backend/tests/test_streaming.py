@@ -13,7 +13,7 @@ from fakes import HASH, PIECE, FakeQBittorrent
 
 from autotorrent.config import EncoderChoice, Settings
 from autotorrent.errors import NotFoundError
-from autotorrent.streaming.ffmpeg import encoded_seconds
+from autotorrent.streaming.ffmpeg import AudioChoice, encoded_seconds
 from autotorrent.streaming.manager import Phase, StreamManager, StreamSession
 
 pytestmark = pytest.mark.ffmpeg
@@ -99,6 +99,56 @@ async def test_subtitles_and_resume(settings: Settings, media: dict[str, Path]) 
         assert re.search(r"00:01\.0\d\d --> 00:02\.0\d\d\nLine 9", subtitles)
         # Seeking back before the resume point needs a new session.
         assert await manager.play(HASH, 5) is not resumed
+
+
+def add_silent_track(source: Path, target: Path) -> None:
+    """An English tone as first audio track, Dutch silence as second."""
+    subprocess.run(
+        [
+            *("ffmpeg", "-v", "error", "-i", str(source)),
+            *("-f", "lavfi", "-i", "anullsrc=d=30", "-map", "0", "-map", "1:a"),
+            *("-c:v", "copy", "-c:a", "aac", "-metadata:s:a:0", "language=eng"),
+            *("-metadata:s:a:1", "language=dut", "-metadata:s:a:1", "title=Dub", str(target)),
+        ],
+        check=True,
+    )
+
+
+def volume(playlist: Path) -> float:
+    result = subprocess.run(
+        ["ffmpeg", "-i", str(playlist), "-vn", "-af", "volumedetect", "-f", "null", "-"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return float(result.stderr.split("max_volume: ")[1].split(" dB")[0])
+
+
+async def test_audio_track_selection(
+    settings: Settings, media: dict[str, Path], tmp_path: Path
+) -> None:
+    clip = tmp_path / "two_audio.mkv"
+    add_silent_track(media["mp4"], clip)
+    client = FakeQBittorrent(settings.downloads_dir, clip, per_poll=1000)
+    async with running(settings, client) as manager:
+        first = await manager.play(HASH, 0)
+        await finish(first)
+        assert [(t.language, t.title) for t in first.audio] == [("eng", ""), ("dut", "Dub")]
+        assert first.audio_track == 0
+        assert volume(first.playlist) > -40
+        # A choice that resolves to the playing track keeps the session.
+        assert await manager.play(HASH, 0, audio=AudioChoice(language="eng")) is first
+        assert await manager.play(HASH, 0, audio=AudioChoice(language="fre")) is first
+
+        dutch = await manager.play(HASH, 0, audio=AudioChoice(language="nld"))
+        assert dutch is not first
+        await finish(dutch)
+        assert dutch.audio_track == 1
+        assert volume(dutch.playlist) < -60  # The second track is silent.
+
+        english = await manager.play(HASH, 0, audio=AudioChoice(track=0, language="nld"))
+        await finish(english)
+        assert english.audio_track == 0
 
 
 async def test_stalled_download_fails_clearly(settings: Settings, media: dict[str, Path]) -> None:

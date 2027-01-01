@@ -11,7 +11,7 @@ from autotorrent.clients.tmdb import MediaType
 from autotorrent.db import LibraryItem
 from autotorrent.errors import NotFoundError
 from autotorrent.library import MediaRef
-from autotorrent.streaming.ffmpeg import encoded_seconds
+from autotorrent.streaming.ffmpeg import AudioChoice, encoded_seconds
 from autotorrent.streaming.manager import Phase, StreamSession
 
 router = APIRouter(prefix="/library", tags=["library"])
@@ -105,6 +105,15 @@ class ProgressRequest(BaseModel):
 class PlayRequest(BaseModel):
     # Omit to resume from the saved position.
     position_seconds: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    # A track of this file. It takes precedence over the preferred language.
+    audio_track: int | None = Field(default=None, ge=0)
+    audio_language: str | None = Field(default=None, max_length=35)
+
+
+class AudioTrackOut(BaseModel):
+    index: int
+    language: str
+    title: str
 
 
 class SubtitleOut(BaseModel):
@@ -126,6 +135,8 @@ class StreamOut(BaseModel):
     duration_seconds: float | None
     playlist_url: str
     subtitles: list[SubtitleOut]
+    audio_tracks: list[AudioTrackOut]
+    audio_track: int | None
 
     @classmethod
     def of(cls, session: StreamSession) -> StreamOut:
@@ -147,6 +158,11 @@ class StreamOut(BaseModel):
                 )
                 for track in session.subtitles
             ],
+            audio_tracks=[
+                AudioTrackOut(index=track.index, language=track.language, title=track.title)
+                for track in session.audio
+            ],
+            audio_track=session.audio_track,
         )
 
 
@@ -198,7 +214,9 @@ async def save_progress(
 
 @router.post("/{torrent_hash}/stream")
 async def play(torrent_hash: TorrentHash, body: PlayRequest, services: ServicesDep) -> StreamOut:
-    return StreamOut.of(await services.library.play(torrent_hash, body.position_seconds))
+    audio = AudioChoice(body.audio_track, body.audio_language)
+    session = await services.library.play(torrent_hash, body.position_seconds, audio)
+    return StreamOut.of(session)
 
 
 @router.get("/{torrent_hash}/stream")

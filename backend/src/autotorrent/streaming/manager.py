@@ -40,6 +40,7 @@ class StreamSession:
     offset: float
     output_dir: Path
     episode_tag: str | None = None
+    audio_choice: ffmpeg.AudioChoice = ffmpeg.NO_AUDIO_CHOICE
     id: str = field(default_factory=lambda: secrets.token_hex(8))
     phase: Phase = Phase.METADATA
     error: str | None = None
@@ -47,6 +48,8 @@ class StreamSession:
     required_bytes: int = 0
     duration: float | None = None
     subtitles: tuple[ffmpeg.SubtitleTrack, ...] = ()
+    audio: tuple[ffmpeg.AudioTrack, ...] = ()
+    audio_track: int | None = None  # Known once the file has been probed.
     finished: bool = False
     last_access: float = field(default_factory=time.monotonic)
     task: asyncio.Task[None] | None = None
@@ -58,6 +61,12 @@ class StreamSession:
     @property
     def playlist(self) -> Path:
         return self.directory / ffmpeg.PLAYLIST_NAME
+
+    def has_audio(self, choice: ffmpeg.AudioChoice) -> bool:
+        """Whether this session plays, or will play, what the choice asks for."""
+        if self.audio:
+            return ffmpeg.choose_audio(self.audio, choice) == self.audio_track
+        return choice == self.audio_choice
 
     def covers(self, position: float) -> bool:
         if self.phase is Phase.FAILED:
@@ -104,17 +113,21 @@ class StreamManager:
         await self._sources.close()
 
     async def play(
-        self, torrent_hash: str, position: float, episode_tag: str | None = None
+        self,
+        torrent_hash: str,
+        position: float,
+        episode_tag: str | None = None,
+        audio: ffmpeg.AudioChoice = ffmpeg.NO_AUDIO_CHOICE,
     ) -> StreamSession:
         """Return a session that can play `position`, starting one if needed."""
         async with self._lock:
             session = self._sessions.get(torrent_hash)
-            if session and session.covers(position):
+            if session and session.covers(position) and session.has_audio(audio):
                 session.last_access = time.monotonic()
                 return session
             await self._stop(torrent_hash)
             session = StreamSession(
-                torrent_hash, position, self._settings.hls_dir / torrent_hash, episode_tag
+                torrent_hash, position, self._settings.hls_dir / torrent_hash, episode_tag, audio
             )
             session.directory.mkdir(parents=True)
             session.task = asyncio.create_task(self._run(session))
@@ -258,6 +271,8 @@ class StreamManager:
     async def _transcode(self, session: StreamSession, url: str) -> None:
         info = await ffmpeg.probe(self._settings.ffprobe_path, url)
         session.duration, session.subtitles = info.duration, info.subtitles
+        session.audio_track = ffmpeg.choose_audio(info.audio, session.audio_choice)
+        session.audio = info.audio
         command = ffmpeg.hls_command(
             self._settings.ffmpeg_path,
             self._encoder,
@@ -265,6 +280,7 @@ class StreamManager:
             session.directory,
             session.offset,
             info.subtitles,
+            session.audio_track,
         )
         log_path = session.directory / "ffmpeg.log"
         with log_path.open("wb") as log:

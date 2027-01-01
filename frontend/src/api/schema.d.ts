@@ -285,6 +285,15 @@ export interface components {
             /** Release Name */
             release_name: string;
         };
+        /** AudioTrackOut */
+        AudioTrackOut: {
+            /** Index */
+            index: number;
+            /** Language */
+            language: string;
+            /** Title */
+            title: string;
+        };
         /** CastMember */
         CastMember: {
             /** Name */
@@ -460,6 +469,10 @@ export interface components {
         PlayRequest: {
             /** Position Seconds */
             position_seconds?: number | null;
+            /** Audio Track */
+            audio_track?: number | null;
+            /** Audio Language */
+            audio_language?: string | null;
         };
         /** ProgressRequest */
         ProgressRequest: {
@@ -524,6 +537,10 @@ export interface components {
             playlist_url: string;
             /** Subtitles */
             subtitles: components["schemas"]["SubtitleOut"][];
+            /** Audio Tracks */
+            audio_tracks: components["schemas"]["AudioTrackOut"][];
+            /** Audio Track */
+            audio_track: number | null;
         };
         /** SubtitleOut */
         SubtitleOut: {
