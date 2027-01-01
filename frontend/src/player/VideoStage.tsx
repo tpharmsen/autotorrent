@@ -5,6 +5,7 @@ import { Icon } from "../components/Icon";
 import { formatTime } from "../format";
 import { audioLabel } from "./audio";
 import { followSubtitles } from "./subtitles";
+import { Volume } from "./Volume";
 
 const SAVE_INTERVAL_MS = 10_000;
 const SKIP_SECONDS = 10;
@@ -43,7 +44,6 @@ export function VideoStage({
   const [position, setPosition] = useState(startPosition);
   const [dragging, setDragging] = useState<number | null>(null);
   const [paused, setPaused] = useState(true);
-  const [muted, setMuted] = useState(false);
   const [waiting, setWaiting] = useState(true);
   const [mediaError, setMediaError] = useState(false);
   const [idle, setIdle] = useState(false);
@@ -219,7 +219,6 @@ export function VideoStage({
       <video
         ref={video}
         playsInline
-        muted={muted}
         onClick={togglePlay}
         onPlay={() => setPaused(false)}
         onPause={() => setPaused(true)}
@@ -253,9 +252,7 @@ export function VideoStage({
           <button type="button" className="primary" onClick={togglePlay} aria-label={paused ? "Play" : "Pause"}>
             <Icon name={paused ? "play" : "pause"} />
           </button>
-          <button type="button" onClick={() => setMuted(!muted)} aria-label={muted ? "Unmute" : "Mute"}>
-            <Icon name={muted ? "muted" : "volume"} />
-          </button>
+          <Volume videoRef={video} />
           <span>
             {formatTime(shown)} / {formatTime(total)}
           </span>

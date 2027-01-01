@@ -91,6 +91,22 @@ test("picking a release opens the player at the saved position, and failures can
   await vi.waitFor(() => expect(plays()).toHaveLength(2));
 });
 
+test("releases can be filtered by quality, and the choice is remembered", async () => {
+  routes["GET /api/media/movie/1/releases"] = [
+    release,
+    { ...release, name: "Open Film 2160p", quality: "2160p", info_hash: "b".repeat(40) },
+  ];
+  open("/movie/1");
+  await userEvent.click(await screen.findByRole("button", { name: "2160p" }));
+  expect(screen.queryByText("Open Film 1080p")).toBeNull();
+  cleanup();
+  open("/movie/1");
+  await screen.findByText("Open Film 2160p");
+  expect(screen.queryByText("Open Film 1080p")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "All" }));
+  await screen.findByText("Open Film 1080p");
+});
+
 test("library shows usage and asks before deleting", async () => {
   const confirm = vi.fn(() => false);
   vi.stubGlobal("confirm", confirm);

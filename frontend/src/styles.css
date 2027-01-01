@@ -133,6 +133,8 @@ option { background: #16132f; color: var(--text); }
 .releases strong { display: block; font-weight: 550; }
 .releases .chips { gap: 6px; margin: 6px 0 0; }
 .block > .releases, .episodes { padding: 6px; }
+.filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.filter > button { box-shadow: none; }
 
 /* Episodes */
 .seasons { display: flex; gap: 8px; margin: -6px -6px 6px; padding: 6px; overflow-x: auto; scrollbar-width: none; }
@@ -214,6 +216,10 @@ option { background: #16132f; color: var(--text); }
 .stage video { width: 100%; height: 100%; }
 .stage-spinner { position: absolute; inset: 0; width: 44px; height: 44px; margin: auto; pointer-events: none; }
 .controls { position: absolute; bottom: max(22px, env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; width: min(980px, calc(100% - 28px)); padding: 18px 18px 12px; background: var(--glass-strong); transition: opacity 0.2s; }
+/* The blur sits on its own layer: on .controls itself, the volume panel could not blur the video. */
+.controls { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.controls::before, .volume-panel { -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
+.controls::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; }
 .controls-row { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-variant-numeric: tabular-nums; }
 .controls-row > button { flex: none; width: 44px; padding: 0; }
 .controls-row > span { white-space: nowrap; }
@@ -223,6 +229,12 @@ option { background: #16132f; color: var(--text); }
 .controls input[type="range"] { appearance: none; display: block; width: 100%; height: 6px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 9px; cursor: pointer; }
 .controls input[type="range"]::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 5px rgb(139 123 255 / 35%); }
 .controls input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 5px rgb(139 123 255 / 35%); }
+.volume { position: relative; flex: none; }
+.volume > button { width: 44px; padding: 0; }
+.volume-panel { position: absolute; bottom: calc(100% + 40px); left: 50%; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 8px 8px; border: 1px solid var(--edge); border-radius: 20px; background: var(--glass-strong); box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%), 0 18px 40px rgb(0 0 0 / 30%); }
+.volume-panel > span { font-size: 0.82rem; }
+.volume-panel > button { width: 44px; padding: 0; }
+.controls .volume-panel input[type="range"] { writing-mode: vertical-lr; direction: rtl; width: 6px; height: 130px; }
 .stage[data-idle="true"] { cursor: none; }
 .stage[data-idle="true"] .controls { opacity: 0; pointer-events: none; }
 

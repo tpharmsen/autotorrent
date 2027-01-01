@@ -98,12 +98,16 @@ function Detail({ media }: { media: MediaDetail }) {
           <p>{media.overview}</p>
         </div>
       </section>
-      {media.media_type === "tv" ? (
-        <Episodes media={media} />
-      ) : (
+      {media.trailer_key && (
         <section className="block">
-          <h2>Releases</h2>
-          <Releases type="movie" id={media.id} />
+          <h2>Trailer</h2>
+          <iframe
+            className="trailer glass"
+            title={`Trailer for ${media.title}`}
+            src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(media.trailer_key)}`}
+            loading="lazy"
+            allow="fullscreen; encrypted-media; picture-in-picture"
+          />
         </section>
       )}
       {media.cast.length > 0 && (
@@ -124,16 +128,12 @@ function Detail({ media }: { media: MediaDetail }) {
           </ul>
         </section>
       )}
-      {media.trailer_key && (
+      {media.media_type === "tv" ? (
+        <Episodes media={media} />
+      ) : (
         <section className="block">
-          <h2>Trailer</h2>
-          <iframe
-            className="trailer glass"
-            title={`Trailer for ${media.title}`}
-            src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(media.trailer_key)}`}
-            loading="lazy"
-            allow="fullscreen; encrypted-media; picture-in-picture"
-          />
+          <h2>Releases</h2>
+          <Releases type="movie" id={media.id} />
         </section>
       )}
     </>

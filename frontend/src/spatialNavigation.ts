@@ -33,7 +33,9 @@ export function score(from: Box, to: Box, direction: Direction): number | null {
 function ownsKey(element: Element, key: Direction): boolean {
   const horizontal = key === "ArrowLeft" || key === "ArrowRight";
   if (element instanceof HTMLSelectElement) return !horizontal;
-  if (element instanceof HTMLInputElement) return horizontal;
+  if (element instanceof HTMLInputElement) {
+    return element.getAttribute("aria-orientation") === "vertical" ? !horizontal : horizontal;
+  }
   return false;
 }
 
