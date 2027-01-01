@@ -151,7 +151,7 @@ option { background: #16132f; color: var(--text); }
 
 /* Cast and trailer */
 .cast { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
-.cast > li { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 999px; }
+.cast > li { display: flex; align-items: center; gap: 12px; padding: 10px; }
 .cast > li > div { min-width: 0; }
 .cast strong, .cast small { display: block; line-height: 1.3; }
 .cast strong { font-weight: 550; }
